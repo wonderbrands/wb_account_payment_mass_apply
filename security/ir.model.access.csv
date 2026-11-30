@@ -1,0 +1,6 @@
+id,name,model_id:id,group_id:id,perm_read,perm_write,perm_create,perm_unlink
+access_wb_payment_batch_user,wb.payment.batch user,model_wb_payment_batch,group_mass_apply_user,1,1,1,1
+access_wb_payment_batch_line_user,wb.payment.batch.line user,model_wb_payment_batch_line,group_mass_apply_user,1,1,1,1
+access_wb_payment_batch_issue_user,wb.payment.batch.issue user,model_wb_payment_batch_issue,group_mass_apply_user,1,1,1,1
+access_wb_payment_batch_log_user,wb.payment.batch.log user,model_wb_payment_batch_log,group_mass_apply_user,1,0,1,0
+access_wb_payment_batch_log_manager,wb.payment.batch.log manager,model_wb_payment_batch_log,group_mass_apply_manager,1,1,1,1

@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <menuitem id="menu_wb_payment_batch"
+              name="Aplicación masiva de anticipos"
+              parent="account.menu_finance_payables"
+              action="action_wb_payment_batch"
+              groups="group_mass_apply_user"
+              sequence="60"/>
+    <menuitem id="menu_wb_payment_batch_line"
+              name="Filas de aplicación masiva"
+              parent="account.menu_finance_payables"
+              action="action_wb_payment_batch_line"
+              groups="group_mass_apply_user"
+              sequence="61"/>
+</odoo>

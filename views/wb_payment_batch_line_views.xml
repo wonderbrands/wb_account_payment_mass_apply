@@ -1,0 +1,218 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_wb_payment_batch_line_list" model="ir.ui.view">
+        <field name="name">wb.payment.batch.line.list</field>
+        <field name="model">wb.payment.batch.line</field>
+        <field name="arch" type="xml">
+            <list string="Filas" create="0"
+                  decoration-success="state == 'done'"
+                  decoration-danger="state in ('error', 'blocked')"
+                  decoration-warning="state in ('warning', 'partial')"
+                  decoration-muted="state == 'skipped'">
+                <header>
+                    <button name="action_revalidate" type="object" string="Revalidar"/>
+                    <button name="action_execute_now" type="object" string="Ejecutar ahora"
+                            groups="wb_account_payment_mass_apply.group_mass_apply_manager"
+                            confirm="Se crearán pagos y conciliaciones para las filas seleccionadas. ¿Continuar?"/>
+                    <button name="action_skip" type="object" string="Omitir"
+                            confirm="Las filas seleccionadas no se aplicarán. ¿Continuar?"/>
+                    <button name="action_unskip" type="object" string="Reactivar"/>
+                </header>
+                <field name="batch_id" optional="hide"/>
+                <field name="row_number"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-danger="state in ('error', 'blocked')"
+                       decoration-warning="state in ('warning', 'partial')"
+                       decoration-info="state in ('ready', 'pending')"/>
+                <field name="date" optional="show"/>
+                <field name="partner_name" optional="show"/>
+                <field name="amount_to_apply" sum="Total"/>
+                <field name="currency_code" optional="hide"/>
+                <field name="po" optional="hide"/>
+                <field name="bill"/>
+                <field name="origin_entry"/>
+                <field name="invoice_id" optional="hide"/>
+                <field name="payment_id" optional="show"/>
+                <field name="conc1_state" widget="badge" optional="show"
+                       decoration-success="conc1_state == 'ok'" decoration-danger="conc1_state == 'failed'"/>
+                <field name="conc2_state" widget="badge" optional="show"
+                       decoration-success="conc2_state == 'ok'" decoration-danger="conc2_state == 'failed'"/>
+                <field name="severity" widget="badge" optional="show"
+                       decoration-danger="severity == 'block'" decoration-warning="severity == 'review'"
+                       decoration-info="severity == 'notice'"/>
+                <field name="issue_codes" optional="show"/>
+                <field name="duplicate_key" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_wb_payment_batch_line_form" model="ir.ui.view">
+        <field name="name">wb.payment.batch.line.form</field>
+        <field name="model">wb.payment.batch.line</field>
+        <field name="arch" type="xml">
+            <form string="Fila" create="0">
+                <header>
+                    <button name="action_revalidate" type="object" string="Revalidar" class="btn-primary"
+                            invisible="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                    <button name="action_execute_now" type="object" string="Ejecutar / reintentar ahora"
+                            groups="wb_account_payment_mass_apply.group_mass_apply_manager"
+                            invisible="state not in ('ready', 'warning', 'partial', 'error') or batch_state in ('running', 'validating', 'cancel')"
+                            confirm="Se creará el pago (si no existe) y se ejecutarán las conciliaciones pendientes de esta fila. ¿Continuar?"/>
+                    <button name="action_skip" type="object" string="Omitir fila"
+                            invisible="state in ('done', 'skipped') or batch_state in ('running', 'validating')"
+                            confirm="Esta fila no se aplicará. ¿Continuar?"/>
+                    <button name="action_unskip" type="object" string="Reactivar fila"
+                            invisible="state != 'skipped' or batch_state in ('running', 'validating')"/>
+                    <button name="action_open_payment" type="object" string="Ver pago" invisible="not payment_id"/>
+                    <field name="state" widget="statusbar" statusbar_visible="pending,ready,done"/>
+                </header>
+                <div class="alert alert-danger" role="alert" invisible="severity != 'block'">
+                    Esta fila tiene incidencias que la bloquean. Revisa la pestaña <b>Incidencias</b>:
+                    cada una indica la acción sugerida. Corrige los datos de la fila y pulsa <b>Revalidar</b>.
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="severity != 'review'">
+                    Esta fila tiene avisos para revisar (pestaña <b>Incidencias</b>). No impiden ejecutarla.
+                </div>
+                <sheet>
+                    <div class="oe_title">
+                        <h1>Fila <field name="row_number" class="oe_inline"/></h1>
+                        <field name="batch_id" readonly="1"/>
+                    </div>
+                    <field name="batch_state" invisible="1"/>
+                    <group>
+                        <group string="Datos del layout (editables)">
+                            <field name="date" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="historic_date" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="partner_name" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="journal_ref" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="journal_name" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="method_name" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="amount_currency" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="amount" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="currency_code" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="payment_way" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="memo" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="bill" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="invoice_uuid" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="invoice_folio" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="origin_entry" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="advance_account_code" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="payable_account_code" readonly="state in ('done', 'skipped') or batch_state in ('running', 'validating')"/>
+                            <field name="amount_to_apply"/>
+                        </group>
+                        <group string="Cómo lo resolvió Odoo">
+                            <field name="partner_id"/>
+                            <field name="journal_id"/>
+                            <field name="payment_method_line_id"/>
+                            <field name="payable_account_id"/>
+                            <field name="advance_account_id"/>
+                            <field name="invoice_id"/>
+                            <field name="invoice_target_line_id"/>
+                            <field name="invoice_match"/>
+                            <field name="invoice_residual"/>
+                            <field name="origin_move_id"/>
+                            <field name="origin_line_id"/>
+                            <field name="origin_match"/>
+                        </group>
+                    </group>
+                    <group string="Resultado" invisible="not payment_id and conc1_state == 'pending' and conc2_state == 'pending'">
+                        <group>
+                            <field name="payment_id"/>
+                            <field name="payment_move_id"/>
+                            <field name="payment_payable_line_id"/>
+                            <field name="payment_advance_line_id"/>
+                            <field name="payment_residual"/>
+                            <field name="executed_at"/>
+                        </group>
+                        <group>
+                            <field name="conc1_state" widget="badge"
+                                   decoration-success="conc1_state == 'ok'" decoration-danger="conc1_state == 'failed'"/>
+                            <field name="conc1_detail"/>
+                            <field name="conc2_state" widget="badge"
+                                   decoration-success="conc2_state == 'ok'" decoration-danger="conc2_state == 'failed'"/>
+                            <field name="conc2_detail"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Incidencias" name="issues">
+                            <field name="issue_ids" readonly="1">
+                                <list decoration-danger="severity == 'block'" decoration-warning="severity == 'review'">
+                                    <field name="severity" widget="badge"
+                                           decoration-danger="severity == 'block'" decoration-warning="severity == 'review'"
+                                           decoration-info="severity == 'notice'"/>
+                                    <field name="code"/>
+                                    <field name="message"/>
+                                    <field name="suggested_action"/>
+                                    <field name="stage" optional="hide"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Traza" name="trace">
+                            <field name="trace" class="font-monospace" nolabel="1"/>
+                        </page>
+                        <page string="Otros datos del layout" name="other">
+                            <group>
+                                <group>
+                                    <field name="po"/>
+                                    <field name="concept"/>
+                                    <field name="folio_ant"/>
+                                    <field name="difference_handling"/>
+                                </group>
+                                <group>
+                                    <field name="matching_method"/>
+                                    <field name="origin_block"/>
+                                    <field name="duplicate_key"/>
+                                    <field name="parse_error"/>
+                                </group>
+                            </group>
+                        </page>
+                    </notebook>
+                </sheet>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_wb_payment_batch_line_search" model="ir.ui.view">
+        <field name="name">wb.payment.batch.line.search</field>
+        <field name="model">wb.payment.batch.line</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="bill"/>
+                <field name="origin_entry"/>
+                <field name="partner_name"/>
+                <field name="po"/>
+                <field name="memo"/>
+                <field name="row_number"/>
+                <field name="batch_id"/>
+                <field name="issue_codes"/>
+                <filter name="todo" string="Requieren atención"
+                        domain="[('state', 'in', ('blocked', 'error', 'partial'))]"/>
+                <filter name="with_warnings" string="Con avisos" domain="[('state', '=', 'warning')]"/>
+                <separator/>
+                <filter name="pending" string="Por validar" domain="[('state', '=', 'pending')]"/>
+                <filter name="ready" string="Listas" domain="[('state', 'in', ('ready', 'warning'))]"/>
+                <filter name="blocked" string="Bloqueadas" domain="[('state', '=', 'blocked')]"/>
+                <filter name="done" string="Completas" domain="[('state', '=', 'done')]"/>
+                <filter name="partial" string="Parciales" domain="[('state', '=', 'partial')]"/>
+                <filter name="error" string="Con error" domain="[('state', '=', 'error')]"/>
+                <filter name="skipped" string="Omitidas" domain="[('state', '=', 'skipped')]"/>
+                <separator/>
+                <filter name="duplicated" string="Duplicadas en layout" domain="[('duplicate_key', '=', True)]"/>
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                    <filter name="group_severity" string="Severidad" context="{'group_by': 'severity'}"/>
+                    <filter name="group_bill" string="BILL" context="{'group_by': 'bill'}"/>
+                    <filter name="group_batch" string="Corrida" context="{'group_by': 'batch_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_wb_payment_batch_line" model="ir.actions.act_window">
+        <field name="name">Filas de aplicación masiva</field>
+        <field name="res_model">wb.payment.batch.line</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_wb_payment_batch_line_search"/>
+    </record>
+</odoo>

@@ -1,0 +1,18 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo noupdate="1">
+    <!-- Procesa en segundo plano las corridas en estado Validando / Ejecutando.
+         Los botones lo disparan al instante con _trigger(); cada ejecución trabaja un
+         bloque de tiempo (Ajustes > Contabilidad), hace commit por fila y se re-encola
+         si queda trabajo. Prioridad baja (10) para ceder el paso a los demás crons.
+         El intervalo es solo una red de seguridad. -->
+    <record id="ir_cron_process_batches" model="ir.cron">
+        <field name="name">Aplicación masiva de anticipos: procesar corridas</field>
+        <field name="model_id" ref="model_wb_payment_batch"/>
+        <field name="state">code</field>
+        <field name="code">model._cron_process_batches()</field>
+        <field name="interval_number">5</field>
+        <field name="interval_type">minutes</field>
+        <field name="priority">10</field>
+        <field name="active" eval="True"/>
+    </record>
+</odoo>

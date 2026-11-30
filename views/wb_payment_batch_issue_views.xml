@@ -1,0 +1,57 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_wb_payment_batch_issue_list" model="ir.ui.view">
+        <field name="name">wb.payment.batch.issue.list</field>
+        <field name="model">wb.payment.batch.issue</field>
+        <field name="arch" type="xml">
+            <list string="Incidencias" create="0" edit="0" delete="0"
+                  decoration-danger="severity == 'block'" decoration-warning="severity == 'review'">
+                <field name="batch_id" optional="hide"/>
+                <field name="row_number"/>
+                <field name="severity" widget="badge"
+                       decoration-danger="severity == 'block'" decoration-warning="severity == 'review'"
+                       decoration-info="severity == 'notice'"/>
+                <field name="code"/>
+                <field name="message"/>
+                <field name="suggested_action" optional="show"/>
+                <field name="partner_name" optional="hide"/>
+                <field name="amount" sum="Total" optional="show"/>
+                <field name="bill" optional="show"/>
+                <field name="origin_entry" optional="show"/>
+                <field name="line_state" optional="show"/>
+                <field name="stage" optional="hide"/>
+                <field name="line_id" optional="hide"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_wb_payment_batch_issue_search" model="ir.ui.view">
+        <field name="name">wb.payment.batch.issue.search</field>
+        <field name="model">wb.payment.batch.issue</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="code"/>
+                <field name="message"/>
+                <field name="bill"/>
+                <field name="origin_entry"/>
+                <field name="batch_id"/>
+                <filter name="block" string="BLOQUEA" domain="[('severity', '=', 'block')]"/>
+                <filter name="review" string="REVISAR" domain="[('severity', '=', 'review')]"/>
+                <filter name="notice" string="AVISO" domain="[('severity', '=', 'notice')]"/>
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_code" string="Categoría" context="{'group_by': 'code'}"/>
+                    <filter name="group_severity" string="Severidad" context="{'group_by': 'severity'}"/>
+                    <filter name="group_batch" string="Corrida" context="{'group_by': 'batch_id'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_wb_payment_batch_issue" model="ir.actions.act_window">
+        <field name="name">Incidencias de aplicación masiva</field>
+        <field name="res_model">wb.payment.batch.issue</field>
+        <field name="view_mode">list</field>
+        <field name="search_view_id" ref="view_wb_payment_batch_issue_search"/>
+        <field name="context">{'search_default_group_code': 1}</field>
+    </record>
+</odoo>

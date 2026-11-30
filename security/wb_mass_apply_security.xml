@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="module_category_mass_apply" model="ir.module.category">
+        <field name="name">Aplicación masiva de anticipos</field>
+        <field name="parent_id" ref="base.module_category_accounting"/>
+        <field name="sequence">50</field>
+    </record>
+
+    <record id="group_mass_apply_user" model="res.groups">
+        <field name="name">Usuario</field>
+        <field name="category_id" ref="module_category_mass_apply"/>
+        <field name="comment">Carga layouts, valida corridas, corrige y omite filas, y exporta resultados.</field>
+    </record>
+
+    <record id="group_mass_apply_manager" model="res.groups">
+        <field name="name">Responsable</field>
+        <field name="category_id" ref="module_category_mass_apply"/>
+        <field name="implied_ids" eval="[(4, ref('group_mass_apply_user'))]"/>
+        <field name="users" eval="[(4, ref('base.user_root')), (4, ref('base.user_admin'))]"/>
+        <field name="comment">Además ejecuta, pausa y reanuda corridas (crea pagos y concilia).</field>
+    </record>
+
+    <record id="rule_wb_payment_batch_company" model="ir.rule">
+        <field name="name">Aplicación masiva: corridas multi-empresa</field>
+        <field name="model_id" ref="model_wb_payment_batch"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_wb_payment_batch_line_company" model="ir.rule">
+        <field name="name">Aplicación masiva: filas multi-empresa</field>
+        <field name="model_id" ref="model_wb_payment_batch_line"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+    <record id="rule_wb_payment_batch_issue_company" model="ir.rule">
+        <field name="name">Aplicación masiva: incidencias multi-empresa</field>
+        <field name="model_id" ref="model_wb_payment_batch_issue"/>
+        <field name="domain_force">[('company_id', 'in', company_ids)]</field>
+    </record>
+</odoo>

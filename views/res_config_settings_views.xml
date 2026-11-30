@@ -1,0 +1,36 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="res_config_settings_view_form_wb_mass_apply" model="ir.ui.view">
+        <field name="name">res.config.settings.view.form.wb.mass.apply</field>
+        <field name="model">res.config.settings</field>
+        <field name="inherit_id" ref="account.res_config_settings_view_form"/>
+        <field name="arch" type="xml">
+            <xpath expr="//app[@name='account']" position="inside">
+                <block title="Aplicación masiva de anticipos" name="wb_mass_apply_settings"
+                       groups="wb_account_payment_mass_apply.group_mass_apply_manager">
+                    <setting string="Asientos de respaldo (saldos iniciales)"
+                             help="Donde se buscan facturas no migradas y anticipos cuando el asiento de origen no existe como asiento propio.">
+                        <div class="content-group">
+                            <div class="row mt8">
+                                <label for="wb_mass_apply_fallback_prefixes" string="Prefijos" class="col-lg-4 o_light_label"/>
+                                <field name="wb_mass_apply_fallback_prefixes"/>
+                            </div>
+                            <div class="row mt8">
+                                <label for="wb_mass_apply_fallback_move_ids" string="Asientos" class="col-lg-4 o_light_label"/>
+                                <field name="wb_mass_apply_fallback_move_ids" widget="many2many_tags"/>
+                            </div>
+                        </div>
+                    </setting>
+                    <setting string="Nunca usar como asiento de origen"
+                             help="Prefijos (separados por coma) de asientos que no pueden ser el anticipo de origen; normalmente la secuencia de los propios pagos de aplicación.">
+                        <field name="wb_mass_apply_excluded_prefixes"/>
+                    </setting>
+                    <setting string="Proceso en segundo plano"
+                             help="Segundos que trabaja cada ciclo antes de hacer commit y reprogramarse.">
+                        <field name="wb_mass_apply_cron_time_budget"/>
+                    </setting>
+                </block>
+            </xpath>
+        </field>
+    </record>
+</odoo>

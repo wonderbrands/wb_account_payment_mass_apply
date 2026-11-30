@@ -1,0 +1,243 @@
+<?xml version="1.0" encoding="utf-8"?>
+<odoo>
+    <record id="view_wb_payment_batch_list" model="ir.ui.view">
+        <field name="name">wb.payment.batch.list</field>
+        <field name="model">wb.payment.batch</field>
+        <field name="arch" type="xml">
+            <list string="Corridas de aplicación masiva"
+                  decoration-info="state in ('validating', 'running')"
+                  decoration-warning="state == 'paused'"
+                  decoration-muted="state == 'cancel'">
+                <field name="name"/>
+                <field name="create_date" string="Creada"/>
+                <field name="create_uid" string="Creada por" optional="show"/>
+                <field name="file_name" optional="show"/>
+                <field name="line_count"/>
+                <field name="count_done"/>
+                <field name="count_blocked" optional="show"/>
+                <field name="count_error" optional="show"/>
+                <field name="count_partial" optional="show"/>
+                <field name="progress" widget="progressbar"/>
+                <field name="company_id" groups="base.group_multi_company" optional="hide"/>
+                <field name="state" widget="badge"
+                       decoration-success="state == 'done'"
+                       decoration-info="state in ('validating', 'running', 'validated')"
+                       decoration-warning="state == 'paused'"/>
+            </list>
+        </field>
+    </record>
+
+    <record id="view_wb_payment_batch_form" model="ir.ui.view">
+        <field name="name">wb.payment.batch.form</field>
+        <field name="model">wb.payment.batch</field>
+        <field name="arch" type="xml">
+            <form string="Corrida de aplicación masiva">
+                <header>
+                    <button name="action_load" type="object" string="Cargar layout" class="btn-primary"
+                            invisible="state != 'draft'"/>
+                    <button name="action_download_template" type="object" string="Descargar plantilla"
+                            invisible="state != 'draft'"/>
+                    <button name="action_validate" type="object" string="Validar" class="btn-primary"
+                            invisible="state != 'loaded'"/>
+                    <button name="action_run_one" type="object" string="Probar con 1 fila"
+                            groups="wb_account_payment_mass_apply.group_mass_apply_manager"
+                            invisible="state != 'validated'"
+                            confirm="Se ejecutará SOLO la siguiente fila (crea su pago y sus dos conciliaciones) para verificar el resultado antes del lote completo. ¿Continuar?"/>
+                    <button name="action_start" type="object" string="Ejecutar" class="btn-primary"
+                            groups="wb_account_payment_mass_apply.group_mass_apply_manager"
+                            invisible="state not in ('validated', 'done') or count_ready + count_warning + count_partial + count_error == 0"
+                            confirm="Se crearán los pagos y las conciliaciones de todas las filas listas, en segundo plano. Las filas bloqueadas no se ejecutan. ¿Continuar?"/>
+                    <button name="action_pause" type="object" string="Pausar"
+                            groups="wb_account_payment_mass_apply.group_mass_apply_manager"
+                            invisible="state not in ('running', 'validating')"/>
+                    <button name="action_resume" type="object" string="Reanudar" class="btn-primary"
+                            groups="wb_account_payment_mass_apply.group_mass_apply_manager"
+                            invisible="state != 'paused'"/>
+                    <button name="action_refresh" type="object" string="Actualizar avance" icon="fa-refresh"
+                            invisible="state not in ('running', 'validating')"/>
+                    <button name="action_validate" type="object" string="Revalidar"
+                            invisible="state not in ('validated', 'paused', 'done') or count_pending + count_ready + count_warning + count_blocked + count_partial + count_error == 0"/>
+                    <button name="action_export_xlsx" type="object" string="Descargar resultado (Excel)"
+                            icon="fa-download" invisible="state == 'draft'"/>
+                    <button name="action_reset_draft" type="object" string="Volver a borrador"
+                            invisible="state not in ('loaded', 'validated')"
+                            confirm="Se borrarán las filas cargadas para volver a subir el archivo. ¿Continuar?"/>
+                    <button name="action_cancel" type="object" string="Cancelar corrida"
+                            invisible="state in ('draft', 'cancel', 'running', 'validating')"
+                            confirm="¿Cancelar esta corrida?"/>
+                    <field name="state" widget="statusbar" statusbar_visible="draft,loaded,validated,running,done"/>
+                </header>
+
+                <div class="alert alert-info" role="status" invisible="state not in ('running', 'validating')">
+                    <i class="fa fa-cog fa-spin me-1"/>
+                    Procesando en segundo plano. Puedes cerrar esta pantalla; pulsa <b>Actualizar avance</b> para ver el progreso.
+                    <div><field name="status_message" readonly="1" nolabel="1"/></div>
+                </div>
+                <div class="alert alert-warning" role="alert" invisible="state != 'paused'">
+                    <field name="status_message" readonly="1" nolabel="1"/>
+                </div>
+                <div class="alert alert-success" role="status"
+                     invisible="state not in ('validated', 'done') or count_blocked + count_error + count_partial > 0">
+                    <field name="status_message" readonly="1" nolabel="1"/>
+                </div>
+                <div class="alert alert-danger" role="alert"
+                     invisible="state not in ('validated', 'done') or count_blocked + count_error + count_partial == 0">
+                    <field name="status_message" readonly="1" nolabel="1"/>
+                    <div>Abre <b>Requieren atención</b> o la pestaña <b>Incidencias</b>: cada incidencia trae su acción sugerida.</div>
+                </div>
+
+                <sheet>
+                    <div class="oe_button_box" name="button_box">
+                        <button name="action_view_lines" type="object" class="oe_stat_button" icon="fa-list"
+                                invisible="line_count == 0">
+                            <field name="line_count" widget="statinfo" string="Filas"/>
+                        </button>
+                        <button name="action_view_lines" type="object" class="oe_stat_button text-success"
+                                icon="fa-check" context="{'line_states': ['done']}" invisible="line_count == 0">
+                            <field name="count_done" widget="statinfo" string="Completas"/>
+                        </button>
+                        <button name="action_view_lines" type="object" class="oe_stat_button text-danger"
+                                icon="fa-exclamation-triangle"
+                                context="{'line_states': ['blocked', 'error', 'partial']}"
+                                invisible="count_blocked + count_error + count_partial == 0">
+                            <div class="o_stat_info">
+                                <span class="o_stat_value">
+                                    <field name="count_blocked"/> / <field name="count_error"/> / <field name="count_partial"/>
+                                </span>
+                                <span class="o_stat_text">Bloq. / Error / Parc.</span>
+                            </div>
+                        </button>
+                        <button name="action_view_lines" type="object" class="oe_stat_button text-warning"
+                                icon="fa-eye" context="{'line_states': ['warning']}" invisible="count_warning == 0">
+                            <field name="count_warning" widget="statinfo" string="Con avisos"/>
+                        </button>
+                        <button name="action_view_issues" type="object" class="oe_stat_button" icon="fa-bug"
+                                invisible="count_issues == 0">
+                            <field name="count_issues" widget="statinfo" string="Incidencias"/>
+                        </button>
+                        <button name="action_view_payments" type="object" class="oe_stat_button" icon="fa-money"
+                                invisible="count_done + count_partial == 0">
+                            <span class="o_stat_text">Pagos</span>
+                        </button>
+                    </div>
+                    <div class="oe_title">
+                        <h1><field name="name" readonly="1"/></h1>
+                    </div>
+                    <group>
+                        <group string="Archivo">
+                            <field name="file" filename="file_name" readonly="state != 'draft'"/>
+                            <field name="file_name" invisible="1"/>
+                            <field name="sheet_name" invisible="not sheet_name"/>
+                            <field name="company_id" groups="base.group_multi_company" readonly="state != 'draft'"/>
+                        </group>
+                        <group string="Opciones de la corrida">
+                            <field name="stop_on_error" readonly="state in ('running', 'validating', 'cancel')"/>
+                            <field name="use_historic_date" readonly="state not in ('draft', 'loaded')"/>
+                            <field name="reuse_existing_payments" readonly="state in ('running', 'validating', 'cancel')"/>
+                        </group>
+                    </group>
+                    <group string="Avance" invisible="state == 'draft'">
+                        <group>
+                            <field name="progress" widget="progressbar"/>
+                            <field name="eta_text" invisible="not eta_text"/>
+                            <field name="count_pending" invisible="count_pending == 0"/>
+                            <field name="count_ready"/>
+                            <field name="count_skipped" invisible="count_skipped == 0"/>
+                        </group>
+                        <group>
+                            <field name="amount_total"/>
+                            <field name="amount_done"/>
+                            <field name="processing_user_id" invisible="not processing_user_id"/>
+                            <field name="run_started_at" invisible="not run_started_at"/>
+                            <field name="finished_at" invisible="not finished_at"/>
+                        </group>
+                    </group>
+                    <notebook>
+                        <page string="Filas" name="lines" invisible="state == 'draft'">
+                            <field name="line_ids" readonly="1">
+                                <list decoration-success="state == 'done'"
+                                      decoration-danger="state in ('error', 'blocked')"
+                                      decoration-warning="state in ('warning', 'partial')"
+                                      decoration-muted="state == 'skipped'">
+                                    <field name="row_number"/>
+                                    <field name="state" widget="badge"
+                                           decoration-success="state == 'done'"
+                                           decoration-danger="state in ('error', 'blocked')"
+                                           decoration-warning="state in ('warning', 'partial')"/>
+                                    <field name="partner_name"/>
+                                    <field name="amount_to_apply" sum="Total"/>
+                                    <field name="bill"/>
+                                    <field name="origin_entry"/>
+                                    <field name="payment_id"/>
+                                    <field name="conc1_state"/>
+                                    <field name="conc2_state"/>
+                                    <field name="issue_codes"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Incidencias" name="issues" invisible="count_issues == 0">
+                            <field name="issue_ids" readonly="1">
+                                <list decoration-danger="severity == 'block'" decoration-warning="severity == 'review'">
+                                    <field name="row_number"/>
+                                    <field name="severity" widget="badge"
+                                           decoration-danger="severity == 'block'" decoration-warning="severity == 'review'"
+                                           decoration-info="severity == 'notice'"/>
+                                    <field name="code"/>
+                                    <field name="message"/>
+                                    <field name="suggested_action"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Bitácora" name="log" invisible="state == 'draft'">
+                            <field name="log_ids" readonly="1">
+                                <list decoration-danger="level == 'error'" decoration-warning="level == 'warning'">
+                                    <field name="create_date" string="Fecha"/>
+                                    <field name="level" widget="badge"
+                                           decoration-danger="level == 'error'" decoration-warning="level == 'warning'"/>
+                                    <field name="message"/>
+                                    <field name="line_id"/>
+                                    <field name="user_id"/>
+                                </list>
+                            </field>
+                        </page>
+                        <page string="Notas" name="notes">
+                            <field name="note" placeholder="Notas internas de la corrida…"/>
+                        </page>
+                    </notebook>
+                </sheet>
+                <chatter/>
+            </form>
+        </field>
+    </record>
+
+    <record id="view_wb_payment_batch_search" model="ir.ui.view">
+        <field name="name">wb.payment.batch.search</field>
+        <field name="model">wb.payment.batch</field>
+        <field name="arch" type="xml">
+            <search>
+                <field name="name"/>
+                <field name="file_name"/>
+                <filter name="active_batches" string="En curso"
+                        domain="[('state', 'not in', ('done', 'cancel'))]"/>
+                <filter name="done" string="Terminadas" domain="[('state', '=', 'done')]"/>
+                <filter name="cancel" string="Canceladas" domain="[('state', '=', 'cancel')]"/>
+                <group expand="0" string="Agrupar por">
+                    <filter name="group_state" string="Estado" context="{'group_by': 'state'}"/>
+                </group>
+            </search>
+        </field>
+    </record>
+
+    <record id="action_wb_payment_batch" model="ir.actions.act_window">
+        <field name="name">Aplicación masiva de anticipos</field>
+        <field name="res_model">wb.payment.batch</field>
+        <field name="view_mode">list,form</field>
+        <field name="search_view_id" ref="view_wb_payment_batch_search"/>
+        <field name="help" type="html">
+            <p class="o_view_nocontent_smiling_face">Crea una corrida y sube el layout de Excel</p>
+            <p>Flujo: <b>Cargar layout → Validar → (Probar con 1 fila) → Ejecutar</b>.
+               La validación no escribe nada en contabilidad. La ejecución corre en segundo plano y se puede pausar;
+               si se interrumpe, al reanudar continúa sin duplicar pagos.</p>
+        </field>
+    </record>
+</odoo>
